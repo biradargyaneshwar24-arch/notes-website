@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Notes Dashboard</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #1d2671, #c33764);
+      color: white;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 30px;
+      background: rgba(0,0,0,0.3);
+    }
+
+    h1 {
+      margin: 0;
+    }
+
+    .user {
+      font-size: 18px;
+    }
+
+    .btn {
+      background: white;
+      color: #333;
+      padding: 8px 15px;
+      border-radius: 8px;
+      text-decoration: none;
+      margin-left: 10px;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: #ddd;
+    }
+
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 40px;
+    }
+
+    .card {
+      background: white;
+      color: black;
+      width: 280px;
+      margin: 15px;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+      transition: 0.3s;
+    }
+
+    .card:hover {
+      transform: translateY(-10px);
+    }
+
+    .download {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: #1d2671;
+      color: white;
+      border-radius: 6px;
+      text-decoration: none;
+    }
+
+    .download:hover {
+      background: #333;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>📚 Notes Sharing</h1>
+
+  <div>
+    <span class="user" id="welcome"></span>
+    <a href="upload.html" class="btn">Upload</a>
+    <span class="btn" onclick="logout()">Logout</span>
+  </div>
+</header>
+
+<div class="container" id="notes"></div>
+
+<script>
+/* 🔒 Check login */
+if(localStorage.getItem("loggedIn") !== "true") {
+  window.location.href = "login.html";
+}
+
+/* 👤 Show username */
+const user = localStorage.getItem("username");
+document.getElementById("welcome").innerText = "Welcome " + user;
+
+/* 🚪 Logout */
+function logout() {
+  localStorage.clear();
+  window.location.href = "login.html";
+}
+
+/* 📚 Fetch notes of logged-in user */
+fetch(`/notes?username=${user}`)
+  .then(res => res.json())
+  .then(data => {
+    const container = document.getElementById("notes");
+
+    if(data.length === 0) {
+      container.innerHTML = "<h2>No notes uploaded yet 😔</h2>";
+    }
+
+    data.forEach(note => {
+      container.innerHTML += `
+        <div class="card">
+          <h3>${note.title}</h3>
+          <p><b>Subject:</b> ${note.subject}</p>
+          <a href="/uploads/${note.file}" class="download">Download</a>
+        </div>
+      `;
+    });
+  });
+</script>
+
+</body>
+</html>

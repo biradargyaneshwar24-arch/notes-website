@@ -1,0 +1,33 @@
+
+<!DOCTYPE html>
+<html>
+<body style="text-align:center; margin-top:100px; font-family:sans-serif;">
+
+<h2>Upload Notes</h2>
+
+<form id="form">
+  <input type="text" name="title" placeholder="Title"><br><br>
+  <input type="text" name="subject" placeholder="Subject"><br><br>
+  <input type="file" name="file"><br><br>
+  <button>Upload</button>
+</form>
+
+<script>
+document.getElementById("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const formData = new FormData(e.target);
+  formData.append("username", localStorage.getItem("username"));
+
+  await fetch("/upload", {
+    method: "POST",
+    body: formData
+  });
+
+  alert("Uploaded!");
+  window.location.href = "/";
+});
+</script>
+
+</body>
+</html>

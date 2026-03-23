@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Login</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI';
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .box {
+      background: white;
+      padding: 30px;
+      border-radius: 15px;
+      width: 300px;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+
+    input {
+      width: 90%;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      padding: 10px;
+      width: 100%;
+      border: none;
+      border-radius: 8px;
+      background: #667eea;
+      color: white;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #5a67d8;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="box">
+  <h2>🔐 Login / Signup</h2>
+
+  <input type="text" id="username" placeholder="Username">
+  <input type="password" id="password" placeholder="Password">
+
+  <button onclick="login()">Login</button>
+  <button onclick="signup()">Signup</button>
+</div>
+
+<script>
+async function login() {
+  const user = username.value;
+  const pass = password.value;
+
+  const res = await fetch("/users");
+  const users = await res.json();
+
+  const valid = users.find(u => u.username === user && u.password === pass);
+
+  if(valid) {
+    localStorage.setItem("username", user);
+    localStorage.setItem("loggedIn", "true");
+    window.location.href = "/";
+  } else {
+    alert("Invalid login");
+  }
+}
+
+async function signup() {
+  const user = username.value;
+  const pass = password.value;
+
+  const res = await fetch("/signup", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: user, password: pass })
+  });
+
+  const msg = await res.text();
+  alert(msg);
+}
+</script>
+
+</body>
+</html>
