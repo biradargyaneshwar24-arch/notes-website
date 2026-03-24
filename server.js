@@ -1,118 +1,109 @@
 const express = require("express");
 const multer = require("multer");
 const cors = require("cors");
-const fs = require("fs");
+const mongoose = require("mongoose");
+const path = require("path");
 
 const app = express();
-const mongoose = require("mongoose");
 
-mongoose.connect("mongodb+srv://gyaneshwarbiradar78_db_user:7842249107@cluster0.7mvlcfq.mongodb.net/?appName=Cluster0")
-  .then(() => console.log("MongoDB Connected ✅"))
-  .catch(err => console.log(err));
+// ✅ Middleware
 app.use(cors());
 app.use(express.json());
 app.use(express.static("public"));
 app.use("/uploads", express.static("uploads"));
 
-/* =========================
-   LOAD NOTES
-========================= */
-let notes = [];
-if (fs.existsSync("notes.json")) {
-  notes = JSON.parse(fs.readFileSync("notes.json"));
-}
+// ✅ MongoDB Connection
+mongoose.connect(process.env.MONGO_URI)
+  .then(() => console.log("MongoDB Connected ✅"))
+  .catch(err => console.log(err));
 
-/* =========================
-   FILE UPLOAD SETUP
-========================= */
+// =======================
+// MODELS
+// =======================
+
+const UserSchema = new mongoose.Schema({
+  username: String,
+  password: String
+});
+
+const NoteSchema = new mongoose.Schema({
+  username: String,
+  title: String,
+  file: String
+});
+
+const User = mongoose.model("User", UserSchema);
+const Note = mongoose.model("Note", NoteSchema);
+
+// =======================
+// FILE UPLOAD
+// =======================
+
 const storage = multer.diskStorage({
-  destination: "./uploads",
+  destination: "uploads/",
   filename: (req, file, cb) => {
     cb(null, Date.now() + "-" + file.originalname);
-  },
+  }
 });
 
 const upload = multer({ storage });
 
-/* =========================
-   SIGNUP (NEW USER)
-========================= */
-app.post("/signup", (req, res) => {
+// =======================
+// AUTH ROUTES
+// =======================
+
+// Signup
+app.post("/signup", async (req, res) => {
   const { username, password } = req.body;
 
-  let users = [];
-  if (fs.existsSync("users.json")) {
-    users = JSON.parse(fs.readFileSync("users.json"));
-  }
+  const existing = await User.findOne({ username });
+  if (existing) return res.send("User already exists");
 
-  // check if user exists
-  const exists = users.find(u => u.username === username);
-  if (exists) {
-    return res.send("User already exists ❌");
-  }
+  const user = new User({ username, password });
+  await user.save();
 
-  // add new user
-  users.push({ username, password });
-
-  // save to file
-  fs.writeFileSync("users.json", JSON.stringify(users, null, 2));
-
-  res.send("Signup successful ✅");
+  res.send("Signup successful");
 });
 
-/* =========================
-   GET USERS (FOR LOGIN)
-========================= */
-app.get("/users", (req, res) => {
-  if (!fs.existsSync("users.json")) {
-    return res.json([]);
-  }
+// Login
+app.post("/login", async (req, res) => {
+  const { username, password } = req.body;
 
-  const users = JSON.parse(fs.readFileSync("users.json"));
-  res.json(users);
+  const user = await User.findOne({ username, password });
+
+  if (!user) return res.send("Invalid credentials");
+
+  res.send("Login successful");
 });
 
-/* =========================
-   UPLOAD NOTES
-========================= */
-app.post("/upload", upload.single("file"), (req, res) => {
-  const { title, subject, username } = req.body;
+// =======================
+// NOTES ROUTES
+// =======================
 
-  if (!req.file) {
-    return res.send("No file uploaded ❌");
-  }
+// Upload Note
+app.post("/upload", upload.single("file"), async (req, res) => {
+  const { username, title } = req.body;
 
-  const file = req.file.filename;
-
-  const newNote = {
+  const note = new Note({
+    username,
     title,
-    subject,
-    file,
-    username
-  };
+    file: req.file.filename
+  });
 
-  notes.push(newNote);
+  await note.save();
 
-  fs.writeFileSync("notes.json", JSON.stringify(notes, null, 2));
-
-  res.send("Uploaded successfully ✅");
+  res.send("Uploaded successfully");
 });
 
-/* =========================
-   GET NOTES (USER-WISE)
-========================= */
-app.get("/notes", (req, res) => {
-  const username = req.query.username;
-
-  const userNotes = notes.filter(n => n.username === username);
-
-  res.json(userNotes);
+// Get Notes (only user's notes)
+app.get("/notes/:username", async (req, res) => {
+  const notes = await Note.find({ username: req.params.username });
+  res.json(notes);
 });
 
-/* =========================
-   START SERVER
-========================= */
-const PORT = 3000;
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-});
+// =======================
+// START SERVER
+// =======================
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log("Server running 🚀"));
